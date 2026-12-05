@@ -13,7 +13,7 @@
 - **8 tema**: coding agents & ADLC, support agents, fraud detection, marketing, financial planning, medical records, auditability, token efficiency
 - **Tema yang dipilih**: coding agent dengan memori proyek (ADLC) — agent ingat konteks proyek antar-sesi: file yang diubah, keputusan arsitektur, bug + solusinya, preferensi user.
 
-> CATATAN VERIFIKASI: halaman resmi HackerEarth belum dibuka di sesi ini (fetch hasil pencarian web tidak lolos safety check — lihat "Blocker" di bawah). Semua fakta kompetisi di atas berasal dari 3 listing sekunder yang isinya saling cocok (gtmhackathons, vibecodinglist, eventnews.in). **Wajib cek ulang halaman resmi HackerEarth sebelum submit.**
+> CATATAN VERIFIKASI — TERVERIFIKASI LANGSUNG 6 Des 2026 ~01:20 WIB: halaman resmi HackerEarth DIBUKA dan dibaca penuh: **https://www.hackerearth.com/lp/challenges/contextcon**. Semua fakta di atas cocok: hadiah $10.000 (juara 1 $4.000, 2 $2.500, 3 $1.500, Best Shared Memory $1.000, People's Choice $1.000), deadline submit 17 Jan 2027 23:59 PT, checklist (video demo <5 menit + repo GitHub publik + setup instructions; dokumen arsitektur opsional), finalis presentasi live online, judging 18–24 Jan 2027, pemenang Feb 2027. Kriteria judging: Use of Meko 30%, Impact & usefulness 25%, Technical execution 20%, Innovation 15%, Presentation 10%. Pendaftaran butuh: nama, email, company, LinkedIn, GitHub profile. Repo ini sudah mencantumkan URL tersebut sebagai homepage.
 
 ## Meko Context Engine (fakta dari dokumentasi publik, per 6 Des 2026)
 
