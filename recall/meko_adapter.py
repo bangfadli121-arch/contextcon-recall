@@ -220,6 +220,37 @@ class MekoClient:
                          {"memory_ids": [memory_id], "datapack_id": dp_id,
                           "conversation_id": CONVERSATION_ID})
 
+    def list_memories(self):
+        """MCP memory_get_all. Returns the list of memory rows in this
+        datapack [{id, memory, ...}]. Shape varies by version, so both
+        a bare list and {"results": [...]} are accepted."""
+        dp_id = self._datapack_id()
+        res = self._mcp("memory_get_all",
+                        {"datapack_id": dp_id,
+                         "conversation_id": CONVERSATION_ID})
+        if isinstance(res, list):
+            return res
+        if isinstance(res, dict):
+            rows = res.get("results") or res.get("memories") or []
+            return rows if isinstance(rows, list) else []
+        return []
+
+    def delete_datapack(self, datapack_id):
+        """MCP datapack_delete. Returns the raw reply."""
+        return self._mcp("datapack_delete",
+                         {"datapack_id": datapack_id,
+                          "conversation_id": CONVERSATION_ID})
+
+    def delete_datapack_by_name(self, name):
+        """Delete the datapack with this name, if it exists.
+        Returns True when a datapack was deleted, False otherwise."""
+        for p in self.list_datapacks():
+            if p.get("datapack_name") == name:
+                self.delete_datapack(p["datapack_id"])
+                self._resolved_datapack_id = None
+                return True
+        return False
+
     def log_trace(self, action, detail, cites=None):
         """Local-only BY DESIGN: Meko has no trace-write route; its
         decision traces are derived server-side from the MCP call log
