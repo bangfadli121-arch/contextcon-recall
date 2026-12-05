@@ -26,6 +26,9 @@ Recall is a CLI coding agent whose memory persists across sessions:
   memory UUID (`meko_id` column, safe migration for old DBs) and
   `promote()` calls Meko `memory_promote` on that same memory
   (fail-soft: if Meko is unreachable the local promotion still stands).
+  `decide()` and `log_bug()` mirror their memories to Meko the same
+  way, so every write path — not just `remember()` — lands in the
+  shared datapack.
 - **Decision traces** — every decision and question is logged with the
   memory IDs it was based on, so any answer can be audited back to its
   sources.
@@ -98,17 +101,54 @@ a bug+fix and a preference; session 2 (fresh process, fresh session)
 loads them in its brief and cites them in its answer — 7/7 checks pass.
 Transcript: [demo/transcript.md](demo/transcript.md).
 
+The video demo ([demo-video.mp4](demo-video.mp4) — 77 s, 1280×720,
+recorded 6 Dec 2026) shows the same flow **live, not a slideshow**:
+real keystrokes in a terminal UI, each command a fresh `recall` process
+against the live Meko server — session 1 teaches, session 2 (new
+process) remembers everything, the answer cites memories by id, and the
+right-hand panel shows the same memories mirrored in the Meko datapack
+`demo-shop`. Reproduce the recording setup with
+`demo/web/server.py` + `node demo/web/record.mjs`.
+
+## Measured proof (all numbers from real runs, 6 Dec 2026 ~01:35 WIB)
+
+Reproduce with `python3 demo/verify_all.py` (writes
+`demo/verified-results.json`):
+
+| Check | Result |
+|---|---|
+| Memory unit tests (`tests/test_memory.py`) | **11/11 PASS** |
+| Live Meko round-trip (`tests/test_meko_live.py`) | **10/10 PASS** |
+| Two-session demo checks (`demo/demo.py`) | **7/7 PASS** |
+| Session 2 recall of session-1 memories | **4/4** (decision, bug+fix, preference, decision-with-trace) |
+| Facts re-pasted into session 2 | **0** |
+| Meko mirror latency, save (5 samples, local server) | ~30–70 ms (mean 31 ms in the latest run) |
+| Meko mirror latency, search (5 samples) | ~55 ms (mean 57 ms in the latest run) |
+| Local SQLite save / search (same bench) | 0.1 ms / 0.3 ms |
+
+What this honestly means: the shared-memory round-trip costs tens of
+milliseconds per write/read on the local Meko server, versus
+sub-millisecond local-only — the price of memory that survives the
+session boundary and is shared across agents. No token-saving numbers
+are claimed: no LLM is involved in this entry, so no token baseline
+was measured.
+
 ## Files
 
 | Path | What it is |
 |---|---|
 | `recall/store.py` | SQLite memory store (memories / learnings / traces / sessions) + deterministic retrieval |
-| `recall/agent.py` | Session logic: brief, remember, recall, decide, bug, ask, promote |
+| `recall/agent.py` | Session logic: brief, remember, recall, decide, bug, ask, promote — every write path mirrors to Meko (fail-soft) |
 | `recall/cli.py` | Command-line interface |
-| `recall/meko_adapter.py` | Meko client (REST + MCP, fail-soft to local store) — VERIFIED LIVE 6 Des 2026 |
+| `recall/meko_adapter.py` | Meko client (REST + MCP, fail-soft to local store) — VERIFIED LIVE 6 Des 2026; `list_memories()` + datapack delete for cleanup |
 | `tests/test_meko_live.py` | 10 live checks vs a real Meko server (save → search → recall, promote, datapack create/delete) |
 | `meko-install/` | Meko installer + checksums (official release 1.20261126.1) |
 | `demo/demo.py` | Two-session end-to-end proof |
+| `demo/bench.py` | Honest latency benchmark: local SQLite vs live Meko (save/search, 5 samples) |
+| `demo/verify_all.py` | Re-runs all proofs + bench, writes `demo/verified-results.json` |
+| `demo/clean_meko.py` | Deletes the demo datapack in Meko (dedup) + fresh demo run |
+| `demo/web/` | Interactive demo page (`index.html`), loopback API server (`server.py`), Playwright recorder (`record.mjs`) — produces `demo-video.mp4` |
+| `demo/verified-results.json` | Measured results from the latest `verify_all.py` run |
 | `tests/test_memory.py` | 11 unit checks (stdlib only) |
 | `RESEARCH.md` | Competition rules + Meko research + blocker note |
 | `STATUS.md` | Build status and next steps |
