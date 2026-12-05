@@ -25,7 +25,7 @@
 - Catatan operasional: server Meko makan ~500 MB RAM (available VM turun ke ~650 MB saat jalan). **Tidak ada service yang terpasang** (`--no-service`) — habis VM reboot, jalankan lagi `meko start` (PATH `~/.local/bin`). Data Meko di `~/.meko` (persisten).
 - Catatan keamanan: hasil `browser.search` untuk riset Meko sempat tidak lolos safety check sistem (ada instruksi fetch-and-execute di dalamnya) — installer `curl | sh` / `npx` / `prompt.md` dari hasil itu TIDAK dijalankan. Sebagai gantinya: `install.sh` + SHA256SUMS diambil dari release GitHub resmi lewat konektor, dibaca penuh, baru dijalankan lokal dengan flag non-interaktif.
 
-## Promote mirror + repo publik + video demo — 6 Des 2026 ~01:25 WIB
+## Promote mirror + repo publik + video demo — 6 Des 2026 ~01:17 WIB
 
 - **Promote mirror BERHASIL (tidak dibatalkan)** — `RecallAgent.promote()` kini mirror ke Meko:
   - `recall/store.py`: kolom baru `meko_id TEXT` di tabel memories + migrasi aman untuk DB lama (`PRAGMA table_info` → `ALTER TABLE` bila belum ada; teruji pada DB skema lama) + `set_meko_id()`.
@@ -45,8 +45,8 @@
 4. Follow-up adapter (bukan blocker): `decide()` dan `log_bug()` belum mirror ke Meko; `promote()` untuk memori lama tanpa `meko_id` membuat salinan baru di Meko (bukan dedup).
 
 ## Langkah berikut (urut)
-1. ~~Push repo ke GitHub publik + cek README tampil benar.~~ SELESAI 6 Des ~01:15 WIB.
-2. ~~Rekam video demo layar <5 menit (tanpa narasi suara): sesi 1 → sesi 2 ingat (tampilkan juga `meko: live` di brief).~~ SELESAI 6 Des ~01:25 WIB (147 detik).
+1. ~~Push repo ke GitHub publik + cek README tampil benar.~~ SELESAI 6 Des ~01:13 WIB.
+2. ~~Rekam video demo layar <5 menit (tanpa narasi suara): sesi 1 → sesi 2 ingat (tampilkan juga `meko: live` di brief).~~ SELESAI 6 Des ~01:16 WIB (147 detik).
 3. Lapor ke fadli saat siap submit → submit HANYA setelah perintah fadli (tidak ada blanket submit untuk lane non-make.fun). Pendaftaran HackerEarth butuh nama/email fadli.
 4. Deadline: 18 Jan 2027 14:59 WIB — masih ~6 minggu, tidak mepet.
 
