@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recall — a coding agent that remembers</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #0d1117; color: #e6edf3;
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    width: 1280px; height: 720px; overflow: hidden;
+  }
+  header {
+    height: 58px; display: flex; align-items: center; gap: 14px;
+    padding: 0 20px; border-bottom: 1px solid #21262d; background: #010409;
+  }
+  .logo { font-size: 24px; font-weight: 800; letter-spacing: 1px; color: #fff; }
+  .logo span { color: #3fb950; }
+  .tag { font-size: 14px; color: #8b949e; }
+  .spacer { flex: 1; }
+  .badge {
+    font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 20px;
+    border: 1px solid #30363d; color: #8b949e; background: #161b22;
+  }
+  .badge.live { color: #3fb950; border-color: #2ea043; }
+  .badge.live::before { content: "● "; }
+  main { display: flex; gap: 14px; padding: 14px 20px 0; height: 600px; }
+  /* ---- terminal ---- */
+  .term {
+    width: 748px; background: #010409; border: 1px solid #30363d;
+    border-radius: 10px; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .term-head {
+    padding: 9px 14px; font-size: 13px; color: #8b949e; background: #161b22;
+    border-bottom: 1px solid #21262d; display: flex; gap: 8px; align-items: center;
+  }
+  .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .term-body {
+    flex: 1; overflow-y: auto; padding: 12px 14px;
+    font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+    font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+  }
+  .cmd { color: #79c0ff; font-weight: 600; }
+  .out { color: #e6edf3; }
+  .divider { color: #d29922; font-weight: 700; }
+  .term-foot { display: flex; border-top: 1px solid #21262d; padding: 10px 14px; gap: 8px; align-items: center; background: #0d1117; }
+  .prompt { color: #3fb950; font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 15px; font-weight: 700; }
+  #prompt {
+    flex: 1; background: transparent; border: none; outline: none; color: #e6edf3;
+    font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 15px;
+  }
+  /* ---- right column ---- */
+  .side { width: 478px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  .panel { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 10px 12px; }
+  .panel h2 { font-size: 13px; letter-spacing: 1px; color: #8b949e; margin-bottom: 6px; text-transform: uppercase; }
+  .panel h2 b { color: #e6edf3; }
+  .steps { list-style: none; font-size: 14px; }
+  .steps li { padding: 4px 0; color: #8b949e; }
+  .steps li.done { color: #e6edf3; }
+  .steps li.done::before { content: "✓ "; color: #3fb950; font-weight: 700; }
+  .steps li::before { content: "○ "; color: #6e7681; }
+  .steps li small { color: #6e7681; display: block; padding-left: 20px; font-size: 12px; }
+  .meko-row {
+    font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 12px;
+    color: #e6edf3; padding: 5px 8px; background: #0d1117; border: 1px solid #21262d;
+    border-radius: 6px; margin-bottom: 5px; line-height: 1.35;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .meko-row .mid { color: #d29922; }
+  .btn {
+    cursor: pointer; border: 1px solid #2ea043; background: #238636; color: #fff;
+    font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 8px;
+  }
+  .btn.ghost { background: #21262d; border-color: #30363d; color: #e6edf3; }
+  .verif { font-size: 13.5px; line-height: 1.7; }
+  .verif b { color: #3fb950; }
+  .verif .muted { color: #8b949e; font-size: 12.5px; }
+  footer {
+    height: 48px; margin: 12px 20px 0; border-radius: 10px; display: flex;
+    align-items: center; justify-content: center; gap: 10px;
+    background: #12261a; border: 1px solid #2ea043; color: #aff5b4;
+    font-size: 16px; font-weight: 600; opacity: 0; transition: opacity .6s;
+  }
+  footer.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">RECALL<span>.</span></div>
+  <div class="tag">a coding agent that remembers — ContextCon · Remember Everything</div>
+  <div class="spacer"></div>
+  <div class="badge" id="meko-badge">MEKO · checking…</div>
+  <div class="badge">Meko 1.20261126.1</div>
+</header>
+<main>
+  <section class="term">
+    <div class="term-head">
+      <span class="dot" style="background:#ff5f56"></span>
+      <span class="dot" style="background:#ffbd2e"></span>
+      <span class="dot" style="background:#27c93f"></span>
+      <span style="margin-left:6px">recall — demo-shop · every command below is a fresh process</span>
+    </div>
+    <div class="term-body" id="term"></div>
+    <div class="term-foot">
+      <span class="prompt">$ recall</span>
+      <input id="prompt" autocomplete="off" spellcheck="false" placeholder="type a command, press Enter">
+    </div>
+  </section>
+  <section class="side">
+    <div class="panel">
+      <h2>Demo script — <b>two sessions, zero re-pasting</b></h2>
+      <ol class="steps">
+        <li id="st1">Session 1 — teach <small>decision + bug + preference + decision-with-trace, then promote #1</small></li>
+        <li id="st2">Session 2 — fresh process <small>brief must show everything session 1 taught + meko: live</small></li>
+        <li id="st3">Ask from memory <small>answer must cite session-1 memories by id</small></li>
+        <li id="st4">Meko mirror — proof <small>same memories live in the Meko datapack, promotion shared</small></li>
+      </ol>
+    </div>
+    <div class="panel">
+      <h2>Meko datapack · <b>demo-shop</b></h2>
+      <div id="meko-body"><p style="color:#8b949e;font-size:13.5px">Not loaded yet — press the button after session 1.</p></div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn" id="meko-btn">Show Meko mirror</button>
+        <button class="btn ghost" id="reset-btn">Reset demo</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Verified — <b>real runs, just before recording</b></h2>
+      <div class="verif" id="verif-body">loading…</div>
+    </div>
+  </section>
+</main>
+<footer id="win">Session 2 remembered everything session 1 taught — 4 / 4 memories, 0 facts re-pasted.</footer>
+<script>
+const term = document.getElementById('term');
+const input = document.getElementById('prompt');
+window.__termIdle = true;
+
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function append(html){
+  const d = document.createElement('div');
+  d.innerHTML = html;
+  term.appendChild(d);
+}
+function scrollToCmd(el){
+  term.scrollTop = el.offsetTop - 12;
+}
+async function runCommand(cmd){
+  window.__termIdle = false;
+  const line = document.createElement('div');
+  line.innerHTML = '<span class="cmd">$ recall ' + esc(cmd) + '</span>';
+  term.appendChild(line);
+  scrollToCmd(line);
+  let res;
+  try {
+    const r = await fetch('/api/run', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({args: splitArgs(cmd)})});
+    res = await r.json();
+  } catch(e){ res = {code:1, stdout:'', stderr:'request failed: '+e}; }
+  const out = document.createElement('div');
+  out.className = 'out';
+  out.textContent = (res.stdout || '') + (res.stderr || '') + (res.code ? '\n[exit code '+res.code+']' : '');
+  term.appendChild(out);
+  scrollToCmd(line);
+  markStep(cmd, res);
+  window.__termIdle = true;
+  return res;
+}
+// Split a command line like a shell (double quotes only, no escapes).
+function splitArgs(cmd){
+  const out = []; let cur = '', q = false;
+  for (const ch of cmd){
+    if (ch === '"'){ q = !q; continue; }
+    if (ch === ' ' && !q){ if (cur){ out.push(cur); cur=''; } continue; }
+    cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function markStep(cmd, res){
+  const done = id => document.getElementById(id).classList.add('done');
+  if (/^session-end/.test(cmd)) done('st1');
+  if (/^session-start s2/.test(cmd)) done('st2');
+  if (/^ask /.test(cmd)){
+    done('st3');
+    if ((res.stdout||'').includes('Cart totals')) document.getElementById('win').classList.add('show');
+  }
+}
+function divider(text){
+  const d = document.createElement('div');
+  d.innerHTML = '<span class="divider">── ' + esc(text) + ' ─────────────────────────────</span>';
+  term.appendChild(d);
+  term.scrollTop = term.scrollHeight;
+}
+window.__divider = divider;
+window.__runCommand = runCommand;
+
+input.addEventListener('keydown', async (e) => {
+  if (e.key !== 'Enter') return;
+  const cmd = input.value.trim();
+  input.value = '';
+  if (!cmd || !window.__termIdle) return;
+  await runCommand(cmd);
+});
+
+document.getElementById('meko-btn').addEventListener('click', async () => {
+  const body = document.getElementById('meko-body');
+  body.innerHTML = '<p style="color:#8b949e;font-size:13.5px">Reading datapack demo-shop…</p>';
+  try {
+    const r = await fetch('/api/meko');
+    const d = await r.json();
+    if (d.error){ body.innerHTML = '<p style="color:#ff7b72">Meko error: '+esc(d.error)+'</p>'; return; }
+    let html = '<p style="font-size:13px;color:#8b949e;margin-bottom:8px">'
+      + d.count + ' memories mirrored live in Meko (promoted #1 lives in collective memory — see <b>recall learnings</b>).</p>';
+    for (const m of d.memories){
+      html += '<div class="meko-row"><span class="mid">' + esc(m.id) + '</span> · ' + esc(m.text) + '</div>';
+    }
+    body.innerHTML = html || '<p>No memories yet.</p>';
+    document.getElementById('st4').classList.add('done');
+  } catch(e){ body.innerHTML = '<p style="color:#ff7b72">request failed</p>'; }
+});
+
+document.getElementById('reset-btn').addEventListener('click', async () => {
+  await fetch('/api/reset', {method:'POST'});
+  term.innerHTML = '';
+  document.getElementById('meko-body').innerHTML = '<p style="color:#8b949e;font-size:13.5px">Not loaded yet — press the button after session 1.</p>';
+  document.getElementById('win').classList.remove('show');
+  document.querySelectorAll('.steps li').forEach(li => li.classList.remove('done'));
+  append('<span class="out">fresh state ready — local store wiped, Meko datapack demo-shop deleted.</span>');
+});
+
+fetch('/api/health').then(r => r.json()).then(d => {
+  const b = document.getElementById('meko-badge');
+  if (d.live){ b.textContent = 'MEKO · LIVE'; b.classList.add('live'); }
+  else { b.textContent = 'MEKO · unreachable'; }
+}).catch(() => {});
+fetch('/api/verified').then(r => r.json()).then(d => {
+  const el = document.getElementById('verif-body');
+  if (d.error){ el.textContent = 'verified-results.json missing'; return; }
+  el.innerHTML =
+    'memory tests <b>' + d.memory_tests.passed + '/' + d.memory_tests.total + '</b> · '
+    + 'Meko live tests <b>' + d.meko_tests.passed + '/' + d.meko_tests.total + '</b> · '
+    + 'demo checks <b>' + d.demo_checks.passed + '/' + d.demo_checks.total + '</b><br>'
+    + '<span class="muted">Meko mirror: save ~' + (d.latency_ms.meko_save||{}).mean_ms + ' ms · search ~'
+    + (d.latency_ms.meko_search||{}).mean_ms + ' ms (local: '
+    + (d.latency_ms.local_save||{}).mean_ms + ' ms / ' + (d.latency_ms.local_search||{}).mean_ms
+    + ' ms) · generated ' + d.generated_at_utc + '</span>';
+}).catch(() => {});
+input.focus();
+</script>
+</body>
+</html>
