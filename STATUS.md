@@ -25,16 +25,29 @@
 - Catatan operasional: server Meko makan ~500 MB RAM (available VM turun ke ~650 MB saat jalan). **Tidak ada service yang terpasang** (`--no-service`) — habis VM reboot, jalankan lagi `meko start` (PATH `~/.local/bin`). Data Meko di `~/.meko` (persisten).
 - Catatan keamanan: hasil `browser.search` untuk riset Meko sempat tidak lolos safety check sistem (ada instruksi fetch-and-execute di dalamnya) — installer `curl | sh` / `npx` / `prompt.md` dari hasil itu TIDAK dijalankan. Sebagai gantinya: `install.sh` + SHA256SUMS diambil dari release GitHub resmi lewat konektor, dibaca penuh, baru dijalankan lokal dengan flag non-interaktif.
 
+## Promote mirror + repo publik + video demo — 6 Des 2026 ~01:25 WIB
+
+- **Promote mirror BERHASIL (tidak dibatalkan)** — `RecallAgent.promote()` kini mirror ke Meko:
+  - `recall/store.py`: kolom baru `meko_id TEXT` di tabel memories + migrasi aman untuk DB lama (`PRAGMA table_info` → `ALTER TABLE` bila belum ada; teruji pada DB skema lama) + `set_meko_id()`.
+  - `recall/agent.py`: `remember()` menyimpan UUID Meko dari `save_memory`; `promote()` memanggil Meko `memory_promote` pada UUID itu (bila belum ada `meko_id` — mis. memori disimpan saat Meko mati — memori di-mirror dulu baru di-promote). Fail-soft: bila Meko tidak terjangkau, promote lokal tetap berlaku dan trace mencatatnya.
+  - **Bukti end-to-end (demo run 6 Des ~01:10 WIB)**: memori #1 `meko_id=95e387aa-…`, trace promote: `memory #1 promoted to collective memory (mirrored to Meko (promoted))`. Verifikasi independen: `memory_get_all` di datapack `demo-shop` TIDAK lagi memuat UUID itu — konsisten dengan semantik Meko (memori yang dipromosikan pindah ke collective learnings), sementara Meko sendiri mengembalikan UUID itu di `updated_ids/inserted_ids` balasan promote.
+  - **Tes tetap hijau setelah perubahan**: `tests/test_memory.py` **11/11 PASS**, `tests/test_meko_live.py` **10/10 PASS**, `demo/demo.py` **7/7 PASS** (dijalankan 2x).
+  - Catatan: `decide()` dan `log_bug()` belum mirror ke Meko (hanya `remember()` yang mirror) — follow-up, bukan blocker. Demo yang diulang-ulang menumpuk duplikat teks yang sama di Meko (tiap run bikin UUID baru) — Meko tidak dedup teks identik.
+- **Repo GitHub publik**: **https://github.com/bangfadli121-arch/contextcon-recall** — HEAD `814d75febe288484b41243ce0f624332d5962384` (saat penulisan bagian ini; commit terakhir di bawah adalah update STATUS.md ini). 13 file: README.md, LICENSE (MIT), RESEARCH.md, STATUS.md, recall/ (4 file), demo/demo.py + demo/transcript.md, tests/ (2 file). TIDAK di-push: `meko-install/`, `demo/store/memory.db`, `__pycache__/`. About repo: homepage = https://www.hackerearth.com/lp/challenges/contextcon, topics: ai-agent, contextcon, hackathon, meko, memory, yugabytedb. Terverifikasi via API publik GitHub (anonim): `private: false`, homepage + topics tampil, HEAD commit terlihat.
+- **Halaman resmi HackerEarth TERVERIFIKASI LANGSUNG** 6 Des ~01:20 WIB: https://www.hackerearth.com/lp/challenges/contextcon — hadiah, deadline, checklist, dan kriteria judging cocok dengan RESEARCH.md (lihat RESEARCH.md).
+- **Video demo**: `demo-video.mp4` — **147 detik (2:27, < 5 menit)**, 1280×720, H.264, 1,5 MB, TANPA suara. 12 slide terminal (font DejaVu Sans Mono 25px, kontras gelap) dari transkrip demo ASLI: sesi 1 ajari (keputusan + bug + preferensi + promote) → sesi 2 proses baru ingat semuanya + `meko: live` → ask dengan sitasi → bukti mirror promote → checks 7/7 → tes 11/11 + 10/10. Render headless via Playwright + Chromium, digabung ffmpeg. Tanpa kredensial/token di frame mana pun. Durasi terverifikasi via ffprobe.
+- **Status Meko live**: server 1.20261126.1 sempat MATI (`meko status` = "isn't running") lalu dinyalakan lagi `meko start` 6 Des ~01:10 WIB; `GET /healthz` → `{"data":{"status":"ok","version":"1.20261126.1"}}`. Server tetap tanpa service — habis VM reboot harus `meko start` lagi.
+
 ## Yang BELUM / blocker
-1. **Pendaftaran HackerEarth BELUM dilakukan** — butuh nama/email fadli; jangan daftar tanpa perintah. (Bisa belakangan, tidak menghalangi build.)
-2. **Repo GitHub publik BELUM dibuat** — push belakangan (butuh perintah fadli; repo `bangfadli121-arch/contextcon-recall` diusulkan).
-3. **Video demo <5 menit BELUM direkam** — rekam layar setelah integrasi Meko live terverifikasi (atau versi local-store dulu bila mepet).
-4. Follow-up adapter (bukan blocker): `RecallAgent.promote()` saat ini hanya promote di local store — Meko id hasil `save_memory` belum disimpan, jadi promote belum di-mirror ke Meko. Perlu kolom `meko_id` di store bila mau mirror promote penuh.
+1. **Pendaftaran HackerEarth BELUM dilakukan** — butuh nama/email fadli (+ company, LinkedIn, GitHub profile); jangan daftar tanpa perintah. (Bisa belakangan, tidak menghalangi build.)
+2. **Submit ke HackerEarth BELUM** — butuh perintah fadli; repo + video sudah siap. Deadline 18 Jan 2027 14:59 WIB.
+3. Video demo saat ini berupa slideshow terminal (bukan rekaman layar interaktif) — memenuhi syarat "recorded demo < 5 menit"; bila mau rekaman layar asli, perlu sesi display (VM ini headless).
+4. Follow-up adapter (bukan blocker): `decide()` dan `log_bug()` belum mirror ke Meko; `promote()` untuk memori lama tanpa `meko_id` membuat salinan baru di Meko (bukan dedup).
 
 ## Langkah berikut (urut)
-1. Push repo ke GitHub publik + cek README tampil benar.
-2. Rekam video demo layar <5 menit (tanpa narasi suara): sesi 1 → sesi 2 ingat (tampilkan juga `meko: live` di brief).
-3. Lapor ke fadli saat siap submit → submit HANYA setelah perintah fadli (tidak ada blanket submit untuk lane non-make.fun).
+1. ~~Push repo ke GitHub publik + cek README tampil benar.~~ SELESAI 6 Des ~01:15 WIB.
+2. ~~Rekam video demo layar <5 menit (tanpa narasi suara): sesi 1 → sesi 2 ingat (tampilkan juga `meko: live` di brief).~~ SELESAI 6 Des ~01:25 WIB (147 detik).
+3. Lapor ke fadli saat siap submit → submit HANYA setelah perintah fadli (tidak ada blanket submit untuk lane non-make.fun). Pendaftaran HackerEarth butuh nama/email fadli.
 4. Deadline: 18 Jan 2027 14:59 WIB — masih ~6 minggu, tidak mepet.
 
 ## File
