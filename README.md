@@ -21,7 +21,11 @@ Recall is a CLI coding agent whose memory persists across sessions:
   each tagged and recall-counted.
 - **Collective memory (learnings)** — memories promoted with `promote`
   become shared knowledge, visible to every future session/agent —
-  Meko's "learnings → collective memory" concept.
+  Meko's "learnings → collective memory" concept. Since 6 Dec 2026 the
+  promotion is also **mirrored to Meko**: `remember()` stores the Meko
+  memory UUID (`meko_id` column, safe migration for old DBs) and
+  `promote()` calls Meko `memory_promote` on that same memory
+  (fail-soft: if Meko is unreachable the local promotion still stands).
 - **Decision traces** — every decision and question is logged with the
   memory IDs it was based on, so any answer can be audited back to its
   sources.
