@@ -74,6 +74,19 @@ class RecallAgent:
                                  session=self.session_name)
 
     # ---- memory ops ----
+    def _mirror_save(self, mem_id, kind, text, tags=""):
+        """Mirror one local memory to the Meko datapack (best-effort,
+        fail-soft). Returns the Meko UUID or '' — never raises."""
+        try:
+            saved = self.meko.save_memory(
+                text, {"kind": kind, "tags": tags, "local_id": mem_id})
+            meko_id = (saved or {}).get("id") or ""
+            if meko_id:
+                self.store.set_meko_id(mem_id, meko_id)
+            return meko_id
+        except MekoUnavailable:
+            return ""
+
     def remember(self, kind, text, tags=""):
         if kind not in KINDS:
             raise ValueError("kind must be one of %s" % (KINDS,))
@@ -82,14 +95,7 @@ class RecallAgent:
         self.store.log_trace(self.project, "remember",
                              "saved #%d (%s): %s" % (mem_id, kind, text[:120]),
                              session=self.session_name)
-        try:
-            saved = self.meko.save_memory(text, {"kind": kind, "tags": tags, "local_id": mem_id})
-            meko_id = (saved or {}).get("id") or ""
-            if meko_id:
-                # Keep the link so promote() can mirror to THIS Meko memory.
-                self.store.set_meko_id(mem_id, meko_id)
-        except MekoUnavailable:
-            pass
+        self._mirror_save(mem_id, kind, text, tags)
         return mem_id
 
     def recall(self, query, limit=5, kinds=None):
@@ -115,6 +121,7 @@ class RecallAgent:
         self.store.log_trace(self.project, "decide",
                              "decision #%d: %s" % (mem_id, decision[:120]),
                              session=self.session_name, cites=cites)
+        self._mirror_save(mem_id, "decision", text)
         return mem_id, [m["id"] for m in basis]
 
     def log_bug(self, symptom, fix, files=""):
@@ -126,6 +133,7 @@ class RecallAgent:
         self.store.log_trace(self.project, "bugfix",
                              "bug #%d logged: %s" % (mem_id, symptom[:100]),
                              session=self.session_name)
+        self._mirror_save(mem_id, "bug", text, tags="bug")
         return mem_id
 
     def promote(self, mem_id):
